@@ -1327,6 +1327,8 @@ What to read here:
 - **float16 against bfloat16.** Compare the two rows column by column. If they match, the format you can run is the format to use.
 - **4-bit.** `weights_gb` drops, and then read the last three columns. If no codes are read, the digit clip fails and the description is not words, this way of loading does not work for this model. The load itself raises no error and no warning, so nothing tells you except the output.
 
+**Update, 2026-11-28.** A later side test found why: the 4-bit load also quantizes the vision encoder. Text-only questions still answer correctly; image answers break. Keeping that one module in 16-bit, with `llm_int8_skip_modules=["model.visual"]` in the `BitsAndBytesConfig`, read all 6 codes at 2.37 GB. Records are in the repository's `records/bnb_side_tests/`.
+
 **Rule:** a smaller format is only a saving if the answers survive it. Run a test with a known answer straight after you change how a model is loaded, before you measure anything else. For this model, stay with a 16-bit format in `transformers`. NVIDIA publishes its own smaller version for serving, [Cosmos3-Edge-FP8](https://huggingface.co/nvidia/Cosmos3-Edge-FP8), which this notebook does not test.
 
 ## Part 17. Streaming, and the same parameters on a server

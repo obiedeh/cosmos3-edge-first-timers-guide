@@ -26,7 +26,7 @@ The settings I learned on Reason 2 do not all carry over. Three things were diff
 
 - **Thinking is on by default.** A one-word question came back with a paragraph of reasoning in front of it until I switched it off.
 - **Video costs more per frame.** Every frame gets its own tokens, so a budget that was enough for a clip on Reason 2 left each frame unreadable here.
-- **4-bit loading returned no readable text.** It loaded without an error, and the output was symbols.
+- **4-bit loading returned no readable text.** It loaded without an error, and the output was symbols. A later test found the cause: quantizing the vision encoder. Keeping that one module in 16-bit fixed it (below).
 
 So I ran the same tests again on Cosmos3-Edge and wrote down what each setting does.
 
@@ -68,14 +68,14 @@ If you know Cosmos Reason 2, most of what you know still applies. The table list
 | Video tokens | Two neighboring frames share one set of tokens | Every frame gets its own tokens, so a clip costs more (measured, Part 6) |
 | Weights on the GPU, 16-bit | 4.3 GB (measured) | 4.9 GB (measured) |
 | Speed on a 200-token description | 113 tokens a second (measured) | 147 tokens a second (measured) |
-| 4-bit loading with `bitsandbytes` | Works, at a small cost in accuracy (measured) | Returns no readable text (measured, Part 16) |
+| 4-bit loading with `bitsandbytes` | Works, at a small cost in accuracy (measured) | No readable text with the defaults; works with the vision encoder kept in 16-bit (measured, Part 16 and 2026-11-28) |
 
 ### What it does better, and what it costs
 
 From the identical tests in both guides (full table under "Against Cosmos Reason 2" below):
 
 - **Better here:** faster per token; it did not describe objects that are not in the picture, where Reason 2 described a coffee cup that is not there; it scored 2 to 4 of 6 on the warehouse clip against 1 to 3 of 6; batching gave 1.6x against 1.5x.
-- **Costs here:** about 0.6 GB more memory; 4-bit loading does not work; a video needs more tokens per frame; thinking must be switched off for short answers; at the smallest image budget it read 0 of 6 labels against 1 of 6; on the one-minute clip, splitting into short clips did worse than one call, the opposite of Reason 2.
+- **Costs here:** about 0.6 GB more memory; 4-bit loading needs the vision encoder kept in 16-bit; a video needs more tokens per frame; thinking must be switched off for short answers; at the smallest image budget it read 0 of 6 labels against 1 of 6; on the one-minute clip, splitting into short clips did worse than one call, the opposite of Reason 2.
 
 These are small tests on one machine. They show where the two models behave differently. They do not rank them.
 
@@ -204,6 +204,12 @@ Results that did not improve, kept because they are useful:
 - **NVIDIA's thinking instruction added to the question** scored 3 of 5 against 4 of 5 for the template switch alone, and wrote more tokens. With the switch off, the instruction did not turn thinking on.
 - **Thinking did not help on real footage.** The warehouse questions scored 4 of 6 with it and 4 of 6 without.
 - **4-bit loading** through `bitsandbytes` cut the weights from 4.9 GB to 2.2 GB and read 0 of 6 labels at every budget. The output was symbols.
+- **4-bit loading, side tests (2026-11-28).** Text-only questions still answered correctly in 4-bit, so the language model survives; image answers broke. Keeping the vision encoder (`model.visual`) in 16-bit read 6 of 6 labels at 2.37 GB, and its description matched float16 in content. Keeping only `lm_head` in 16-bit did not help, and fp4 or nf4 with either compute type failed the same way. 8-bit loading with the defaults stopped with `RuntimeError: data set to a tensor that requires gradients must be floating point or complex dtype`; with the vision encoder kept in 16-bit it read 6 of 6 at 3.39 GB. Three settings ran twice with the same result, the rest once; one label image and one description per run. Records: [`records/bnb_side_tests/`](records/bnb_side_tests/).
+
+  ```python
+  BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16,
+                     llm_int8_skip_modules=["model.visual"])
+  ```
 - **float16 against bfloat16** made no difference: the same scores, 147 against 145 tokens a second.
 - **Sampling.** Reading codes stayed at 6 of 6 across five seeds with greedy decoding, with the values the model ships and with NVIDIA's values. At temperature 1.3 with `top_k` and `top_p` off, two of five runs dropped, to 2 and 5 of 6.
 - **Media order and system prompt**: 10, 8, 8 and 9 of 12. Media first with the plain system prompt, NVIDIA's rule, scored highest.
@@ -226,7 +232,7 @@ Tests that are identical in both guides: the same media, question and settings. 
 | Leading question about a coffee cup that is not there | describes a black cup | says there is no cup |
 | Warehouse clip, six questions, across the grid | 1 to 3 of 6 | 2 to 4 of 6 |
 | Batching eight questions | 1.5x, 6.0 GB peak | 1.6x, 6.7 GB peak |
-| 4-bit loading | 1.7 GB, 4 of 6 labels at 256 tokens | 2.2 GB, no readable output |
+| 4-bit loading | 1.7 GB, 4 of 6 labels at 256 tokens | 2.2 GB, no readable output; 2.37 GB and 6 of 6 at 1,024 tokens with the vision encoder kept in 16-bit |
 | Twenty digits from the one-minute clip | all 20 with 8 clips | 19 at best, with one call |
 
 These are small tests on one machine. They show where the two models behave differently. They do not rank them.

@@ -1,0 +1,46 @@
+{
+ "date": "2026-11-28",
+ "machine": "rtx-5090-workstation",
+ "model": "nvidia/Cosmos3-Edge",
+ "versions": {
+  "python": "3.12.3",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "transformers": "5.23.0",
+  "bitsandbytes": "0.50.2",
+  "accelerate": "1.15.0"
+ },
+ "gpu": "NVIDIA GeForce RTX 5090",
+ "skipped_vision_modules": [
+  "model.visual"
+ ],
+ "rows": [
+  {
+   "variant": "float16 reference",
+   "codes_of_6_at_1024": 6,
+   "description_start": "The image features a light brown wooden table set against a white curtain backdrop. On the table, there is a gray wicker",
+   "text_only_answer": "Paris"
+  },
+  {
+   "variant": "nf4, compute float16, vision tower kept in 16-bit",
+   "weights_gb": 2.37,
+   "codes_of_6_at_1024": 6,
+   "description_start": "In this image, a wooden table is set against a backdrop of a white curtain. On the table, there is a gray wicker basket ",
+   "text_only_answer": "Paris"
+  },
+  {
+   "variant": "nf4, compute float16, lm_head kept in 16-bit",
+   "weights_gb": 2.16,
+   "codes_of_6_at_1024": 0,
+   "description_start": ".0.0.0.0.0.1.0.0.1.0.0.1.0.0.1.0.0.1.0.0.1.0.0.1.0.0. 0. 0.",
+   "text_only_answer": "Paris"
+  },
+  {
+   "variant": "8-bit, vision tower and lm_head kept in 16-bit",
+   "weights_gb": 3.39,
+   "codes_of_6_at_1024": 6,
+   "description_start": "The image features a light brown wooden table set against a white curtain backdrop. On the table, there is a gray wicker",
+   "text_only_answer": "Paris"
+  }
+ ]
+}
