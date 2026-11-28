@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28
+
+- Record the 4-bit loading side tests: quantizing the vision encoder is
+  what breaks image answers. With `model.visual` kept in 16-bit, nf4 read
+  6 of 6 labels at 2.37 GB, and 8-bit read 6 of 6 at 3.39 GB. The README
+  and Part 16 now say so; records in `records/bnb_side_tests/`.
+
 ## 2026-11-18
 
 - Add the executed record of a full run on Colab's free T4 GPU runtime,
